@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verify with Telegram – demo</title>
+<style>body{font-family:system-ui,sans-serif;background:#0b0b0d;color:#fff;display:grid;place-items:center;min-height:100vh;margin:0}
+.c{width:min(92%,360px);text-align:center}button{width:100%;height:52px;border:0;border-radius:14px;background:#2aabee;color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+p{color:#aaa;font-size:14px}</style></head><body><div class="c">
+<h2 id="t">Sign in</h2><p id="m">No OTP. No Google. One tap in Telegram.</p>
+<button id="b">Verify with Telegram</button></div>
+<script>
+// Copy this script into ANY website. API = your BotFactory Vercel domain.
+const API="https://botfactorytelegram.vercel.app/api/login";
+const $=id=>document.getElementById(id);
+const call=o=>fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)}).then(r=>r.json());
+function signedIn(user){$("t").textContent="Welcome, "+(user.first_name||user.username||user.id);$("m").textContent="Logged in with Telegram ID "+user.id;$("b").style.display="none"}
+async function poll(code){
+  for(let i=0;i<150;i++){
+    const saved=localStorage.getItem("tg_login");if(saved){try{return signedIn(JSON.parse(saved).user)}catch(e){}}
+    const r=await call({op:"status",code});
+    if(r.status==="approved"){localStorage.setItem("tg_login",JSON.stringify(r));return signedIn(r.user)}
+    if(r.status==="expired")break;
+    await new Promise(r=>setTimeout(r,2000));
+  }
+  $("m").textContent="Login expired. Try again.";$("b").disabled=false;
+}
+$("b").onclick=async()=>{
+  $("b").disabled=true;
+  const r=await call({op:"create",ret:location.origin+location.pathname});
+  if(!r.ok){$("m").textContent=r.error;$("b").disabled=false;return}
+  localStorage.setItem("tg_code",r.code);
+  $("m").textContent="Confirm in Telegram, then come back here…";
+  window.open(r.link,"_blank");
+  poll(r.code);
+};
+// Coming back from the Mini App's "Open in browser"
+const back=new URLSearchParams(location.search).get("bf_code");
+if(localStorage.getItem("tg_login")){signedIn(JSON.parse(localStorage.getItem("tg_login")).user)}
+else if(back){$("b").style.display="none";$("m").textContent="Finishing sign-in…";poll(back)}
+</script></body></html>

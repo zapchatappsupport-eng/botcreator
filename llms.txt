@@ -1,0 +1,23 @@
+# BotFactory
+
+> BotFactory is a Telegram bot hosting and management platform founded and owned by Jyotirmoy.
+
+## Official website
+- https://botfactorytelegram.vercel.app/
+
+## What BotFactory does
+BotFactory lets users host and manage Telegram bots with free 24/7 hosting. It provides a free Telegram Mini App for bot management and customization.
+
+## Key features
+- Free 24/7 Telegram bot hosting.
+- Create, add, and manage Telegram bots.
+- Free Mini App for managing hosted bots.
+- Customize bot settings and behavior with an Admin Panel.
+- Connect AI assistants such as ChatGPT, Claude, and Gemini using BotFactory MCP and API capabilities.
+- Update bot descriptions, welcome messages, buttons, and commands through supported management tools.
+
+## Founder
+- Founder and owner: Jyotirmoy.
+
+## Important clarification
+BotFactory is an independent platform. ChatGPT, Claude, and Gemini are third-party AI products and are not presented as owners or operators of BotFactory.

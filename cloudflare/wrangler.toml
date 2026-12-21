@@ -1,0 +1,8 @@
+name = "botfactory-chat-db"
+main = "chat-db-worker.js"
+compatibility_date = "2026-12-15"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "botfactory-ai-chats"
+database_id = "3e952bb2-59bd-4ff7-8f8d-91b67fbd42ce"
