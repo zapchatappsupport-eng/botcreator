@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
-
-Sitemap: https://botfactorytelegram.vercel.app/sitemap.xml
+Disallow: /api/
+Disallow: /miniapp/
+Sitemap: https://botcreator.in/sitemap.xml
