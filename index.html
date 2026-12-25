@@ -659,7 +659,10 @@ if(TG){try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSw
 const BOT_USER="factoryserver_bot";
 let BOTS=[];
 async function post(path,body,local=false){
- const r=await fetch((local?"":API_O)+path,{method:"POST",headers:{"Content-Type":"application/json","x-init-data":INIT,"x-session":(!INIT&&SESS)?SESS.token:""},body:JSON.stringify(body)});
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+ let r;try{r=await fetch((local?"":API_O)+path,{method:"POST",headers:{"Content-Type":"application/json","x-init-data":INIT,"x-session":(!INIT&&SESS)?SESS.token:""},body:JSON.stringify(body),signal:controller.signal})}
+ catch(e){throw new Error(e.name==="AbortError"?"The server took too long. Please try again.":"Network connection failed. Please try again.")}
+ finally{clearTimeout(timer)}
  let j;try{j=await r.json()}catch(e){throw new Error("Server error ("+r.status+")")}
  if(r.status===401&&!INIT){try{localStorage.removeItem("bfSess")}catch(e){}SESS=null;verifyGate();throw new Error("Please verify again.")}
  if(!j.ok)throw new Error(j.error||"Something went wrong");return j}
@@ -1236,7 +1239,15 @@ const TGFLY='<svg class="tgf" viewBox="0 0 447 447" aria-hidden="true"><defs><li
 const SHIELD='<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>';
 const IS_APP=/; wv\)|WebView/i.test(navigator.userAgent)||location.protocol==="file:"||!/^https?:/.test(location.protocol);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const callLogin=o=>fetch(API_O+"/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)}).then(r=>r.json()).catch(()=>({ok:false,error:"No internet connection."}));
+const callLogin=async o=>{
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+ try{const r=await fetch(API_O+"/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o),signal:controller.signal});
+  let j;try{j=await r.json()}catch(e){return{ok:false,error:"The login server returned an invalid response."}}
+  if(!r.ok)return{ok:false,error:j.error||"Login server error ("+r.status+")."};
+  return j
+ }catch(e){return{ok:false,error:e.name==="AbortError"?"Login server timed out. Check your connection and try again.":"Could not reach the login server. Check your connection."}}
+ finally{clearTimeout(timer)}
+};
 const retUrl=()=>/^https?:/.test(location.protocol)?location.origin+location.pathname:"";
 let pollId=0,pre=null,preAt=0;
 function warm(){pre=null;callLogin({op:"create",ret:retUrl()}).then(r=>{if(r&&r.ok){pre=r;preAt=Date.now()}})}
@@ -1245,10 +1256,13 @@ function enter(r){saveSess(r);pollId++;
  gate(`<div class="lk vg vok"><div class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div><h2>Verification done</h2><p>Welcome${r.user&&r.user.first_name?", "+esc(r.user.first_name):""}. Opening BotFactory…</p></div>`);
  setTimeout(()=>{try{history.replaceState(null,"",location.pathname)}catch(e){}location.reload()},900)}
 async function pollLogin(code,quick){
- const my=++pollId;
+ const my=++pollId;let failures=0;
  for(let i=0;i<(quick?12:300)&&my===pollId;i++){
-  await sleep(i<6?1500:2500);if(my!==pollId)return;
+  await sleep(i<6?1000:1500);if(my!==pollId)return;
   const r=await callLogin({op:"status",code});
+  if(my!==pollId)return;
+  if(!r.ok){failures++;if(failures>=3){gate(`<div class="lk vg vbad">${SLOGO()}<h2>Connection problem</h2><p>${esc(r.error||"Could not check your Telegram confirmation.")}</p><button class="pbtn" id="vagain">Retry verification check</button><button class="lkx" id="vcx">Start over</button></div>`);$("vagain").onclick=()=>pollLogin(code);$("vcx").onclick=verifyGate;return}continue}
+  failures=0;
   if(r.status==="approved")return enter(r);
   if(r.status==="denied")return badGate("Request denied","You tapped “Deny” in Telegram, so nobody was logged in.");
   if(r.status==="expired")return badGate("Request expired","That took too long. Please try again.")}
